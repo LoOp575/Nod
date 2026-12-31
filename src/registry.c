@@ -1,8 +1,15 @@
 #include "registry.h"
 
+#include <arpa/inet.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+static int registry_is_initialized(const Registry *registry)
+{
+    return registry != NULL &&
+           registry->initialized == REGISTRY_INIT_MAGIC;
+}
 
 static int copy_field(char *destination, size_t capacity, const char *source)
 {
@@ -13,12 +20,33 @@ static int copy_field(char *destination, size_t capacity, const char *source)
     }
 
     length = strlen(source);
-    if (length >= capacity) {
+    if (length == 0 || length >= capacity) {
         return 0;
     }
 
     memcpy(destination, source, length + 1);
     return 1;
+}
+
+static int node_state_is_valid(NodeState state)
+{
+    return state == NODE_STATE_UNKNOWN ||
+           state == NODE_STATE_ONLINE ||
+           state == NODE_STATE_DEGRADED ||
+           state == NODE_STATE_OFFLINE;
+}
+
+static int ip_address_is_valid(const char *ip)
+{
+    struct in_addr ipv4;
+    struct in6_addr ipv6;
+
+    if (ip == NULL) {
+        return 0;
+    }
+
+    return inet_pton(AF_INET, ip, &ipv4) == 1 ||
+           inet_pton(AF_INET6, ip, &ipv6) == 1;
 }
 
 const char *node_state_name(NodeState state)
@@ -42,16 +70,25 @@ void registry_init(Registry *registry)
         return;
     }
 
+    /*
+     * The caller must zero-initialize Registry before its first init.
+     * This check prevents a second init from losing allocated nodes.
+     */
+    if (registry->initialized == REGISTRY_INIT_MAGIC) {
+        return;
+    }
+
     registry->head = NULL;
     registry->count = 0;
     registry->capacity = REGISTRY_CAPACITY;
+    registry->initialized = REGISTRY_INIT_MAGIC;
 }
 
 const Node *registry_find(const Registry *registry, int id)
 {
     const Node *current;
 
-    if (registry == NULL) {
+    if (!registry_is_initialized(registry)) {
         return NULL;
     }
 
@@ -77,11 +114,16 @@ int registry_add(
 {
     Node *node;
 
-    if (registry == NULL || name == NULL || ip == NULL || version == NULL) {
+    if (!registry_is_initialized(registry) ||
+        name == NULL || ip == NULL || version == NULL) {
         return 0;
     }
 
     if (id <= 0 || registry->count >= registry->capacity) {
+        return 0;
+    }
+
+    if (!node_state_is_valid(state) || !ip_address_is_valid(ip)) {
         return 0;
     }
 
@@ -116,7 +158,7 @@ int registry_remove(Registry *registry, int id)
     Node *current;
     Node *previous = NULL;
 
-    if (registry == NULL) {
+    if (!registry_is_initialized(registry)) {
         return 0;
     }
 
@@ -146,7 +188,7 @@ void registry_print(const Registry *registry)
 {
     const Node *current;
 
-    if (registry == NULL) {
+    if (!registry_is_initialized(registry)) {
         return;
     }
 
@@ -172,7 +214,7 @@ void registry_destroy(Registry *registry)
 {
     Node *current;
 
-    if (registry == NULL) {
+    if (!registry_is_initialized(registry)) {
         return;
     }
 
