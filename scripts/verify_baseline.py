@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only verifier for the Nod source baseline."""
+"""Read-only verifier for the Nod source baseline stored in Git objects."""
 
 from __future__ import annotations
 
@@ -39,6 +39,20 @@ def run_git(*args: str) -> str:
     return result.stdout.strip()
 
 
+def read_git_blob(commit: str, path: str) -> bytes:
+    result = subprocess.run(
+        ["git", "cat-file", "blob", f"{commit}:{path}"],
+        cwd=ROOT,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", errors="replace").strip()
+        raise VerificationError(f"cannot read baseline blob {path}: {detail}")
+    return result.stdout
+
+
 def load_json(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8") as handle:
@@ -50,7 +64,7 @@ def load_json(path: Path) -> dict:
     return value
 
 
-def safe_manifest_path(raw_path: object) -> Path:
+def validate_manifest_path(raw_path: object) -> str:
     if not isinstance(raw_path, str) or not raw_path:
         raise VerificationError("manifest contains an empty or non-string path")
     posix_path = PurePosixPath(raw_path)
@@ -58,18 +72,7 @@ def safe_manifest_path(raw_path: object) -> Path:
         raise VerificationError(f"unsafe manifest path: {raw_path!r}")
     if "\\" in raw_path:
         raise VerificationError(f"non-portable manifest path: {raw_path!r}")
-
-    target = ROOT
-    for part in posix_path.parts:
-        target = target / part
-        if target.is_symlink():
-            raise VerificationError(f"symbolic links are not accepted: {raw_path}")
-
-    try:
-        target.resolve(strict=False).relative_to(ROOT.resolve())
-    except ValueError as exc:
-        raise VerificationError(f"path escapes repository: {raw_path}") from exc
-    return target
+    return raw_path
 
 
 def verify() -> int:
@@ -111,8 +114,7 @@ def verify() -> int:
     for entry in files:
         if not isinstance(entry, dict):
             raise VerificationError("each manifest file entry must be an object")
-        rel = entry.get("path")
-        target = safe_manifest_path(rel)
+        rel = validate_manifest_path(entry.get("path"))
         if rel in seen:
             raise VerificationError(f"duplicate manifest path: {rel}")
         seen.add(rel)
@@ -131,17 +133,17 @@ def verify() -> int:
         if expected_mode not in ("100644", "100755"):
             raise VerificationError(f"unsupported Git file mode for {rel}")
 
-        if not target.is_file():
-            raise VerificationError(f"missing baseline file: {rel}")
-        data = target.read_bytes()
-        if len(data) != expected_size:
+        baseline_data = read_git_blob(commit, rel)
+        if len(baseline_data) != expected_size:
             raise VerificationError(
-                f"size mismatch for {rel}: expected {expected_size}, got {len(data)}"
+                f"baseline blob size mismatch for {rel}: "
+                f"expected {expected_size}, got {len(baseline_data)}"
             )
-        actual_sha = hashlib.sha256(data).hexdigest()
+        actual_sha = hashlib.sha256(baseline_data).hexdigest()
         if actual_sha != expected_sha:
             raise VerificationError(
-                f"SHA-256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}"
+                f"baseline blob SHA-256 mismatch for {rel}: "
+                f"expected {expected_sha}, got {actual_sha}"
             )
 
         tree_entry = run_git("ls-tree", commit, "--", rel)
@@ -167,8 +169,8 @@ def verify() -> int:
     if baseline_info.get("branch") != "archive":
         raise VerificationError("baseline branch must be named archive")
 
-    print(f"PASS: {len(files)} baseline files verified")
-    print("PASS: SHA-256 digests and byte sizes match")
+    print(f"PASS: {len(files)} baseline Git blobs verified")
+    print("PASS: SHA-256 digests and byte sizes match baseline objects")
     print(f"PASS: Git blob IDs and file modes match baseline {commit}")
     print("PASS: baseline commit is an ancestor of current HEAD")
     print("PASS: SHA256SUMS matches manifest")
