@@ -58,9 +58,13 @@ def safe_manifest_path(raw_path: object) -> Path:
         raise VerificationError(f"unsafe manifest path: {raw_path!r}")
     if "\\" in raw_path:
         raise VerificationError(f"non-portable manifest path: {raw_path!r}")
-    target = ROOT.joinpath(*posix_path.parts)
-    if target.is_symlink():
-        raise VerificationError(f"symbolic links are not accepted: {raw_path}")
+
+    target = ROOT
+    for part in posix_path.parts:
+        target = target / part
+        if target.is_symlink():
+            raise VerificationError(f"symbolic links are not accepted: {raw_path}")
+
     try:
         target.resolve(strict=False).relative_to(ROOT.resolve())
     except ValueError as exc:
@@ -102,6 +106,7 @@ def verify() -> int:
     run_git("merge-base", "--is-ancestor", commit, "HEAD")
 
     seen = set()
+    paths = []
     expected_sums = []
     for entry in files:
         if not isinstance(entry, dict):
@@ -111,16 +116,20 @@ def verify() -> int:
         if rel in seen:
             raise VerificationError(f"duplicate manifest path: {rel}")
         seen.add(rel)
+        paths.append(rel)
 
         expected_size = entry.get("size")
         expected_sha = entry.get("sha256")
         expected_blob = entry.get("git_blob_sha")
+        expected_mode = entry.get("mode")
         if not isinstance(expected_size, int) or expected_size < 0:
             raise VerificationError(f"invalid size for {rel}")
         if not isinstance(expected_sha, str) or not HEX_64.fullmatch(expected_sha):
             raise VerificationError(f"invalid SHA-256 for {rel}")
         if not isinstance(expected_blob, str) or not HEX_40.fullmatch(expected_blob):
             raise VerificationError(f"invalid Git blob SHA for {rel}")
+        if expected_mode not in ("100644", "100755"):
+            raise VerificationError(f"unsupported Git file mode for {rel}")
 
         if not target.is_file():
             raise VerificationError(f"missing baseline file: {rel}")
@@ -135,18 +144,23 @@ def verify() -> int:
                 f"SHA-256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}"
             )
 
-        baseline_blob = run_git("rev-parse", f"{commit}:{rel}")
-        if baseline_blob != expected_blob:
-            raise VerificationError(
-                f"baseline Git blob mismatch for {rel}: "
-                f"expected {expected_blob}, got {baseline_blob}"
-            )
+        tree_entry = run_git("ls-tree", commit, "--", rel)
+        fields = tree_entry.split(None, 3)
+        if len(fields) != 4:
+            raise VerificationError(f"baseline tree entry missing or malformed: {rel}")
+        mode, object_type, baseline_blob, baseline_path = fields
+        if (object_type != "blob" or baseline_blob != expected_blob
+                or mode != expected_mode or baseline_path != rel):
+            raise VerificationError(f"baseline Git object or mode mismatch for {rel}")
 
         expected_sums.append(f"{expected_sha}  {rel}")
 
-    if seen != set(sorted(seen)):
-        raise VerificationError("manifest path ordering is not deterministic")
-    actual_sums = SUMS_PATH.read_text(encoding="utf-8").splitlines()
+    if paths != sorted(paths):
+        raise VerificationError("manifest paths must be sorted for deterministic output")
+    try:
+        actual_sums = SUMS_PATH.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise VerificationError(f"cannot read archive/SHA256SUMS: {exc}") from exc
     if actual_sums != expected_sums:
         raise VerificationError("archive/SHA256SUMS does not exactly match MANIFEST.json")
 
@@ -154,8 +168,8 @@ def verify() -> int:
         raise VerificationError("baseline branch must be named archive")
 
     print(f"PASS: {len(files)} baseline files verified")
-    print(f"PASS: SHA-256 and sizes match")
-    print(f"PASS: Git blobs match baseline {commit}")
+    print("PASS: SHA-256 digests and byte sizes match")
+    print(f"PASS: Git blob IDs and file modes match baseline {commit}")
     print("PASS: baseline commit is an ancestor of current HEAD")
     print("PASS: SHA256SUMS matches manifest")
     return 0
