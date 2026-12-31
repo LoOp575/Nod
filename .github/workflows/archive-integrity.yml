@@ -1,0 +1,30 @@
+name: Archive integrity
+
+on:
+  push:
+    branches:
+      - main
+      - archive
+      - "feat/**"
+      - "fix/**"
+      - "audit/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full history and archive ref
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Verify source baseline
+        run: python3 -B scripts/verify_baseline.py --require-archive-ref

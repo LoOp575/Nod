@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "repository": "LoOp575/Nod",
+  "baseline_branch": "archive",
+  "baseline_commit": "49b11ec487b770146e11eb9c690e3e3166f57a81",
+  "manifest_path": "archive/MANIFEST.json",
+  "checksums_path": "archive/SHA256SUMS",
+  "integrity_policy": "Baseline source files are immutable; development occurs on separate branches."
+}

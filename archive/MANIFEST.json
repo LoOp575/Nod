@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "repository": "LoOp575/Nod",
+  "baseline": {
+    "branch": "archive",
+    "commit": "49b11ec487b770146e11eb9c690e3e3166f57a81",
+    "description": "Immutable source baseline captured from main before archival-integrity tooling."
+  },
+  "hash_algorithm": "SHA-256",
+  "file_count": 10,
+  "files": [
+    {
+      "path": "README.md",
+      "size": 1709,
+      "sha256": "502aa9dae54a3fb24b99ab0698b7afbbedf62c91f563592bf7fb7564cb2a7adb",
+      "git_blob_sha": "a79ffb58601023337cc3099d9a1a04c53be79e94",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/architecture.md",
+      "size": 2107,
+      "sha256": "4632a4b25335aff0da9a2a9201a3215f39de0a014d72ca7366f8d2793d14c5e6",
+      "git_blob_sha": "e42f9cb82a9b9d3ca73a660faba66a71228a6155",
+      "mode": "100644"
+    },
+    {
+      "path": "src/interface.c",
+      "size": 4625,
+      "sha256": "15740d052bbee6b84e02da4931028cb022c814b51feac6a8b5824d8d09d6a246",
+      "git_blob_sha": "3c9b6ac7bca821399d3192228ffd82f89576ab2d",
+      "mode": "100644"
+    },
+    {
+      "path": "src/interface.h",
+      "size": 1045,
+      "sha256": "d91e731ddff790d26f2c53e02170918d387fa4717c80dfbe8cae168f66f1d019",
+      "git_blob_sha": "de7b6cb7c667ce1ab63841d41c02a3fdcd93e42f",
+      "mode": "100644"
+    },
+    {
+      "path": "src/main.c",
+      "size": 994,
+      "sha256": "97fcb988baf5e052e5e070b7a7339a83a1ad7523bd37cb0f1a62b39b457fe442",
+      "git_blob_sha": "2076b961db7341c1ba292feb8bd746f2c718a8c1",
+      "mode": "100644"
+    },
+    {
+      "path": "src/node.h",
+      "size": 477,
+      "sha256": "63c00ce9c7d70f7d883575ad835467b041c9cd95867f7123ba69cffbccd962a0",
+      "git_blob_sha": "22d58e74983fd2db39fd08cb5a39da20b82565a9",
+      "mode": "100644"
+    },
+    {
+      "path": "src/registry.c",
+      "size": 4735,
+      "sha256": "3c3de2ea4d8450899f36e3551c649a7e7f7b8a763365cef4c37afeb7718c0582",
+      "git_blob_sha": "fc818163fdd3245e3fc97aff362d32d9caa567a3",
+      "mode": "100644"
+    },
+    {
+      "path": "src/registry.h",
+      "size": 876,
+      "sha256": "7498b948fcc3869278695cace2a86815062aba45bf969a55ebefa18615475f26",
+      "git_blob_sha": "a62c6630314e1387a6090af1b95fcf2b3177367d",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_interface.c",
+      "size": 739,
+      "sha256": "525fdf7862f5a05d4377c2281962fdc5ecc4a67e7c1588e2ebabd58503c162dd",
+      "git_blob_sha": "8a406c168c23ea4cd6eeaecbe8f128894e281211",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_registry.c",
+      "size": 2671,
+      "sha256": "9391c671a34bdfdd6ded76dfdad94a30b9b687bbfa42a4c6700647d04ebeb458",
+      "git_blob_sha": "2b25a85c444d79053735d50a3faea68e66c6dc66",
+      "mode": "100644"
+    }
+  ]
+}
