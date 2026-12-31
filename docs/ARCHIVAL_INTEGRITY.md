@@ -34,14 +34,14 @@ python3 -B scripts/verify_baseline.py --require-archive-ref
 ## What the verifier checks
 
 1. Manifest and baseline metadata agree.
-2. Every listed path is relative, unique, regular, and present.
-3. Worktree file size and SHA-256 match the manifest.
-4. The pinned baseline commit exists and is an ancestor of the current HEAD.
-5. Each baseline Git blob ID matches the manifest.
+2. Every manifest path is safe, unique, and deterministically sorted.
+3. The pinned baseline Git blob exists and its byte size and SHA-256 match the manifest.
+4. The Git blob ID and file mode in the baseline tree match the manifest.
+5. The baseline commit exists and is an ancestor of the current HEAD.
 6. The SHA256SUMS file exactly represents the manifest entries.
 7. When requested, `refs/remotes/origin/archive` points to the pinned baseline commit.
 
-The verifier never writes, deletes, executes, or repairs project files. A failed check exits non-zero and reports the failing path or invariant.
+The verifier reads the pinned commit's Git objects, not the current working-tree copies. This is intentional: development branches may legitimately edit files such as README or source files without rewriting the historical baseline. The verifier never writes, deletes, executes, or repairs project files. A failed check exits non-zero and reports the failing path or invariant.
 
 ## Security and trust notes
 
