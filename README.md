@@ -58,7 +58,7 @@ For the additional remote archive-branch check:
 python3 -B scripts/verify_baseline.py --require-archive-ref
 ```
 
-The verifier is read-only. It checks file sizes, SHA-256 digests, Git blob IDs in the pinned baseline commit, commit ancestry, and the checksum-list consistency. See [docs/ARCHIVAL_INTEGRITY.md](docs/ARCHIVAL_INTEGRITY.md).
+The verifier is read-only. It checks the pinned baseline Git objects, their sizes and SHA-256 digests, Git blob IDs and modes, commit ancestry, and checksum-list consistency. It intentionally ignores working-tree edits on development branches. See [docs/ARCHIVAL_INTEGRITY.md](docs/ARCHIVAL_INTEGRITY.md).
 
 ## Registry initialization
 
