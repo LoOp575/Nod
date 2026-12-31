@@ -70,8 +70,10 @@ def validate_manifest_path(raw_path: object) -> str:
     posix_path = PurePosixPath(raw_path)
     if posix_path.is_absolute() or ".." in posix_path.parts or "." in posix_path.parts:
         raise VerificationError(f"unsafe manifest path: {raw_path!r}")
-    if "\\" in raw_path:
+    if "\\" in raw_path or "\\x00" in raw_path:
         raise VerificationError(f"non-portable manifest path: {raw_path!r}")
+    if posix_path.as_posix() != raw_path:
+        raise VerificationError(f"manifest path is not normalized: {raw_path!r}")
     return raw_path
 
 
@@ -111,6 +113,14 @@ def verify() -> int:
     seen = set()
     paths = []
     expected_sums = []
+
+    # The manifest must cover the complete baseline tree, not merely a
+    # self-selected subset of files. This prevents omitted files from passing.
+    baseline_tree_paths = run_git(
+        "ls-tree", "-r", "--name-only", commit
+    ).splitlines()
+    if baseline_tree_paths != sorted(baseline_tree_paths):
+        raise VerificationError("baseline Git tree listing is not sorted")
     for entry in files:
         if not isinstance(entry, dict):
             raise VerificationError("each manifest file entry must be an object")
@@ -159,6 +169,13 @@ def verify() -> int:
 
     if paths != sorted(paths):
         raise VerificationError("manifest paths must be sorted for deterministic output")
+    if paths != baseline_tree_paths:
+        missing = sorted(set(baseline_tree_paths) - set(paths))
+        extra = sorted(set(paths) - set(baseline_tree_paths))
+        raise VerificationError(
+            "manifest does not cover the exact baseline tree "
+            f"(missing={missing}, extra={extra})"
+        )
     try:
         actual_sums = SUMS_PATH.read_text(encoding="utf-8").splitlines()
     except OSError as exc:
