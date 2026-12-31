@@ -70,7 +70,7 @@ def validate_manifest_path(raw_path: object) -> str:
     posix_path = PurePosixPath(raw_path)
     if posix_path.is_absolute() or ".." in posix_path.parts or "." in posix_path.parts:
         raise VerificationError(f"unsafe manifest path: {raw_path!r}")
-    if "\\" in raw_path or "\\x00" in raw_path:
+    if "\\" in raw_path or "\0" in raw_path:
         raise VerificationError(f"non-portable manifest path: {raw_path!r}")
     if posix_path.as_posix() != raw_path:
         raise VerificationError(f"manifest path is not normalized: {raw_path!r}")
