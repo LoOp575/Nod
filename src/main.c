@@ -3,7 +3,7 @@
 
 int main(void)
 {
-    Registry registry;
+    Registry registry = {0};
 
     registry_init(&registry);
 
@@ -16,7 +16,7 @@ int main(void)
     }
 
     if (!registry_add(
-            &registry, 2, "node-home", "192.0.2.20",
+            &registry, 2, "node-home", "2001:db8::20",
             NODE_STATE_UNKNOWN, "0.1.0")) {
         fprintf(stderr, "Failed to add node-home\n");
         registry_destroy(&registry);
