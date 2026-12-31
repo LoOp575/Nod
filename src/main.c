@@ -1,9 +1,13 @@
 #include <stdio.h>
+
+#include "interface.h"
 #include "registry.h"
 
 int main(void)
 {
     Registry registry = {0};
+    NodInterfaceInfo interfaces[NOD_IF_MAX];
+    size_t interface_count = 0;
 
     registry_init(&registry);
 
@@ -24,6 +28,12 @@ int main(void)
     }
 
     registry_print(&registry);
+
+    if (interface_snapshot(interfaces, NOD_IF_MAX, &interface_count)) {
+        interface_print(interfaces, interface_count);
+    } else {
+        fprintf(stderr, "Could not read all local interface addresses\n");
+    }
 
     registry_destroy(&registry);
     return 0;
