@@ -7,9 +7,10 @@ Nod is an experimental C project for a hybrid, centrally managed node network.
 The project contains:
 - A local in-memory node registry.
 - A local interface monitor for IPv4/IPv6 addresses and interface flags.
-- A TCP transport foundation with a bounded, versioned message frame. The transport does not execute commands or write received payloads to files.
+- A versioned TCP message frame with bounded payloads and complete read/write loops.
+- A development controller listener bound exclusively to IPv4 loopback (127.0.0.1).
 
-Authentication, encryption, controller service, heartbeat scheduling, and peer communication are not implemented yet.
+The listener is for local protocol experiments. Authentication, encryption, heartbeat scheduling, and multi-node authorization are not implemented. Received frames are parsed as Nod messages only; they are not treated as commands or files.
 
 ## Project structure
 
@@ -18,10 +19,12 @@ Authentication, encryption, controller service, heartbeat scheduling, and peer c
 - `src/interface.h`, `src/interface.c`: local network interface snapshot.
 - `src/protocol.h`, `src/protocol.c`: Nod wire-header encoding and validation.
 - `src/transport.h`, `src/transport.c`: outbound TCP connection and bounded frame I/O.
+- `src/listener.h`, `src/listener.c`: loopback-only TCP listen/accept functions.
 - `src/main.c`: local demonstration.
 - `tests/test_registry.c`: registry behavior tests.
 - `tests/test_interface.c`: local interface snapshot tests.
 - `tests/test_protocol.c`: protocol header tests.
+- `tests/test_listener.c`: loopback TCP frame exchange test.
 - `docs/architecture.md`: high-level architecture and roadmap.
 
 ## Build and run
@@ -32,8 +35,6 @@ On Linux or Android/Termux with a C compiler:
 cc -std=c11 -Wall -Wextra -Wpedantic -Isrc src/main.c src/registry.c src/interface.c -o nod
 ./nod
 ```
-
-The interface monitor uses `getifaddrs()` and reads only addresses assigned to the local machine.
 
 ## Run tests
 
@@ -46,13 +47,21 @@ cc -std=c11 -Wall -Wextra -Wpedantic -Isrc tests/test_interface.c src/interface.
 
 cc -std=c11 -Wall -Wextra -Wpedantic -Isrc tests/test_protocol.c src/protocol.c -o test_protocol
 ./test_protocol
+
+cc -std=c11 -Wall -Wextra -Wpedantic -Isrc tests/test_listener.c src/listener.c src/transport.c src/protocol.c -o test_listener
+./test_listener
 ```
 
-## TCP transport API
+## TCP flow
 
-`nod_tcp_connect(host, service)` opens an outbound TCP connection and returns a socket descriptor or `-1`. `nod_frame_send()` and `nod_frame_receive()` exchange one Nod frame over an already-connected socket. Frames have a 12-byte header, a known message type, and a payload limit of 4096 bytes.
+The development flow mirrors the standard socket lifecycle:
 
-The transport is a foundation only. It does not provide peer authentication, encryption, a server, retries, timeouts, or heartbeat policy. Do not expose it to untrusted networks until those controls are designed and implemented.
+1. `nod_tcp_listen_loopback("0", backlog)` creates a TCP listener on 127.0.0.1. Service `0` asks the operating system to choose an available port.
+2. `nod_tcp_accept_one(fd)` accepts one local client connection.
+3. `nod_frame_receive()` reads a complete, validated Nod frame.
+4. The outbound side uses `nod_tcp_connect()` and `nod_frame_send()`.
+
+The frame header is 12 bytes and the payload limit is 4096 bytes. The listener deliberately does not bind to a LAN or public interface. It does not execute received content, launch a shell, or write received payloads to disk.
 
 ## Registry initialization
 
