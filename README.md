@@ -4,15 +4,20 @@ Nod is an experimental C project for a hybrid, centrally managed node network.
 
 ## Current stage
 
-The first stage implements a local node data model and an in-memory registry. It does not yet perform network discovery, remote probing, authentication, heartbeat exchange, or peer communication.
+The project contains:
+- A local in-memory node registry.
+- A local interface monitor that reads IPv4/IPv6 addresses, netmasks, prefix lengths, and interface flags from the operating system.
+
+It does not perform network scanning, gateway enumeration, remote probing, authentication, heartbeat exchange, or peer communication.
 
 ## Project structure
 
 - `src/node.h`: node data structure and state definitions.
-- `src/registry.h`: registry interface and capacity.
-- `src/registry.c`: linked-list registry implementation.
-- `src/main.c`: small local demonstration.
+- `src/registry.h`, `src/registry.c`: linked-list registry.
+- `src/interface.h`, `src/interface.c`: local network interface snapshot.
+- `src/main.c`: local demonstration.
 - `tests/test_registry.c`: registry behavior tests.
+- `tests/test_interface.c`: local interface snapshot tests.
 - `docs/architecture.md`: high-level architecture and roadmap.
 
 ## Build and run
@@ -20,20 +25,23 @@ The first stage implements a local node data model and an in-memory registry. It
 On Linux or Android/Termux with a C compiler:
 
 ```sh
-cc -std=c11 -Wall -Wextra -Wpedantic -Isrc src/main.c src/registry.c -o nod
+cc -std=c11 -Wall -Wextra -Wpedantic -Isrc src/main.c src/registry.c src/interface.c -o nod
 ./nod
 ```
 
-The registry validates IPv4 and IPv6 literals with `inet_pton`, provided by the platform networking headers.
+The interface monitor uses `getifaddrs()` and reads only addresses assigned to the local machine.
 
 ## Run tests
 
 ```sh
 cc -std=c11 -Wall -Wextra -Wpedantic -Isrc tests/test_registry.c src/registry.c -o test_registry
 ./test_registry
+
+cc -std=c11 -Wall -Wextra -Wpedantic -Isrc tests/test_interface.c src/interface.c -o test_interface
+./test_interface
 ```
 
-## Registry initialization contract
+## Registry initialization
 
 Always zero-initialize a registry before its first initialization:
 
@@ -42,6 +50,4 @@ Registry registry = {0};
 registry_init(&registry);
 ```
 
-Calling `registry_init()` again on an initialized registry is a no-op, preventing allocated nodes from being lost. `registry_destroy()` frees all nodes and leaves the empty registry initialized and reusable.
-
-The current registry is local process memory only. It is not a network scanner or a distributed registry yet.
+Calling `registry_init()` again on an initialized registry is a no-op. `registry_destroy()` frees all nodes and leaves the empty registry initialized and reusable.
